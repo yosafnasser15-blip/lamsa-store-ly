@@ -1,0 +1,184 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Lamsa Store | المنتجات</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+ <div id="page-loader">
+    <img src="images/logo.png" alt="Lamsa Store">
+    <p>جاري تجهيز متجركم...</p>
+    <div class="loader-spinner"></div>
+ </div> 
+
+    <!-- رأس الموقع -->
+  <header class="site-header">
+
+    <div class="header-logo">
+        <img src="images/logo.png" alt="Lamsa Store">
+        <div>
+            <h1>لمسة ستور</h1>
+            <p>اختار منتجك وخلي لمستنا تكمل جماله</p>
+        </div>
+    </div>
+
+    <nav class="main-nav">
+        <a href="index.html">الرئيسية</a>
+        <a href="#products">منتجاتنا</a>
+        <a href="offers.html">التخفيضات</a>
+        <a href="#contact">تواصل معنا</a>
+    </nav>
+
+  </header>
+  <!-- بانر عروض جمعة البيضاء -->
+  <section class="white-friday-banner">
+    <div class="offers-slider">
+        <img src="images/white-friday.webp" class="active" alt="عروض جمعة البيضاء">
+        <img src="images/Offers-2.webp" alt="عروض لمسة ستور">
+    </div>
+  </section>
+
+  <!-- أيقونة السلة -->
+<div class="cart-summary">
+    <a href="cart.html" title="سلة التسوق">
+        <span class="cart-icon">🛒</span>
+        <span id="cart-count">0</span>
+    </a>
+</div>
+
+    <main>
+
+      <!-- اختيار نوع اللوحات -->
+<section class="product-types">
+    <h2>اختار نوع اللوحة</h2>
+
+    <div class="type-buttons">
+        <button onclick="filterType('frame')">
+            لوحات برواز
+        </button>
+
+        <button onclick="filterType('foam')">
+            لوحات فوم
+        </button>
+
+        <button onclick="filterType('all')">
+            جميع المنتجات
+        </button>
+    </div>
+</section>
+
+        <!-- الأقسام -->
+        <section class="categories-section">
+
+            <h2>لوحات فوم وبرواز</h2>
+
+            <p>اختار القسم اللي يناسبك</p>
+
+            <div class="categories-list">
+
+                <button onclick="filterProducts('دينية')">
+                    لوحات دينية
+                </button>
+
+                <button onclick="filterProducts('أطفال')">
+                     لوحات أطفال
+                </button>
+
+                <button onclick="filterProducts('بناتية')">
+                    لوحات بناتية 
+                </button>
+
+                <button onclick="filterProducts('كرة قدم')">
+                   لوحات كرة قدم
+                </button>
+
+                <button onclick="filterProducts('سيارات')">
+                     لوحات سيارات
+                </button>
+
+              <button onclick="filterProducts('ألعاب')">
+    لوحات ألعاب
+              </button>
+
+              <button onclick="filterProducts('متاجر و كافيهات')">
+                لوحات متاجر و كافيهات
+              </button>
+              
+                <button onclick="filterProducts('أنمي')">
+                     لوحات أنمي
+                </button>
+
+                <button onclick="filterProducts('الكل')">
+                    جميع اللوحات
+                </button>
+
+            </div>
+
+        </section>
+
+        <!-- المنتجات -->
+        <section class="products-section">
+
+            <h2 id="products">منتجاتنا</h2>
+
+            <div class="products" id="product-list">
+            </div>
+
+        </section>
+
+    </main>
+
+  <div class="offer-timer-box">
+    <h3>🔥 عرض خاص من لمسة ستور</h3>
+    <p>خصم 20% على جميع المنتجات</p>
+    <div id="offer-timer">لمد  4 ايام...</div>
+  </div>
+
+    <!-- تواصل معنا -->
+    <footer id="contact">
+
+        <h3>لمسة ستور</h3>
+
+        <p>للتواصل و الاستفسار </p>
+
+        <a href="https://wa.me/218915258948">
+    واتساب
+        </a>
+
+    </footer>
+
+    <!-- نافذة تفاصيل المنتج -->
+    <div id="product-details" class="product-details">
+
+        <button onclick="closeProduct()">
+            إغلاق ✖
+        </button>
+
+        <h2 id="detail-name"></h2>
+
+        <p id="detail-price"></p>
+
+        <p id="detail-description"></p>
+
+        <button id="detail-add">
+            إضافة إلى السلة 🛒
+        </button>
+
+    </div>
+
+  <footer class="site-footer">
+  جميع الحقوق محفوظة © لمسة ستور
+  </footer>
+
+    <script src="script.js"></script>
+
+</body>
+</html>
