@@ -1,0 +1,384 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>لوحة تحكم لمسة</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: #f4f6f4;
+      color: #222;
+    }
+
+    header {
+      background: #174d36;
+      color: white;
+      padding: 22px;
+      text-align: center;
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: auto;
+      padding: 20px;
+    }
+
+    .panel, .stat-card, .order-card {
+      background: white;
+      padding: 18px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 8px #00000010;
+    }
+
+    input, select, button {
+      width: 100%;
+      padding: 12px;
+      margin: 7px 0;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-size: 15px;
+    }
+
+    button {
+      background: #176b45;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+    }
+
+    .delete {
+      background: #b52c2c;
+    }
+
+    .logout {
+      background: #555;
+      max-width: 180px;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+    }
+
+    .stat-card {
+      text-align: center;
+    }
+
+    .stat-card strong {
+      display: block;
+      font-size: 25px;
+      color: #176b45;
+      margin-top: 10px;
+    }
+
+    .order-card h3 {
+      color: #176b45;
+    }
+
+    .muted {
+      color: #777;
+      font-size: 13px;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    #message {
+      padding: 10px;
+      color: #a32626;
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <h1>لمسة ستور</h1>
+  <p>لوحة إدارة الطلبات</p>
+</header>
+
+<div class="container">
+
+  <section id="login-section" class="panel">
+    <h2>تسجيل دخول المدير</h2>
+
+    <input id="email" type="email"
+      placeholder="البريد الإلكتروني">
+
+    <input id="password" type="password"
+      placeholder="كلمة المرور">
+
+    <button id="login-button">تسجيل الدخول</button>
+
+    <p id="message"></p>
+  </section>
+
+  <section id="dashboard" class="hidden">
+
+    <div class="panel">
+      <h2>مرحباً بك في لوحة التحكم</h2>
+      <button id="logout-button" class="logout">
+        تسجيل الخروج
+      </button>
+    </div>
+
+    <div class="stats">
+      <div class="stat-card">
+        عدد الطلبات
+        <strong id="orders-count">0</strong>
+      </div>
+
+      <div class="stat-card">
+        إجمالي قيمة الطلبات
+        <strong id="sales-total">0 د.ل</strong>
+      </div>
+
+      <div class="stat-card">
+        الطلبات الجديدة
+        <strong id="new-orders">0</strong>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>طلبات الزبائن</h2>
+      <button id="refresh-button">تحديث الطلبات</button>
+      <p id="orders-message"></p>
+      <div id="orders-list"></div>
+    </div>
+
+  </section>
+
+</div>
+
+<script type="module">
+import {
+  db,
+  auth,
+  collection,
+  getDocs,
+  doc,
+  updateDoc,
+  deleteDoc,
+  query,
+  orderBy,
+  signInWithEmailAndPassword,
+  onAuthStateChanged,
+  signOut
+} from "./firebase.js";
+
+const ADMIN_UID = "3Bfxgq3T3IOHP7QPt907bB0ByVm1";
+
+const loginSection = document.getElementById("login-section");
+const dashboard = document.getElementById("dashboard");
+const message = document.getElementById("message");
+const ordersList = document.getElementById("orders-list");
+
+let currentUser = null;
+
+function showMessage(text) {
+  message.textContent = text;
+}
+
+document.getElementById("login-button").addEventListener("click", async () => {
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+
+  if (!email || !password) {
+    showMessage("اكتب البريد وكلمة المرور");
+    return;
+  }
+
+  try {
+    await signInWithEmailAndPassword(auth, email, password);
+    showMessage("");
+  } catch (error) {
+    showMessage("تعذر تسجيل الدخول. راجع البريد وكلمة المرور.");
+  }
+});
+
+onAuthStateChanged(auth, async (user) => {
+  if (!user) {
+    currentUser = null;
+    loginSection.classList.remove("hidden");
+    dashboard.classList.add("hidden");
+    return;
+  }
+
+  if (user.uid !== ADMIN_UID) {
+    await signOut(auth);
+    showMessage("هذا الحساب ليس حساب المدير المسموح له بالدخول.");
+    return;
+  }
+
+  currentUser = user;
+  loginSection.classList.add("hidden");
+  dashboard.classList.remove("hidden");
+
+  await loadOrders();
+});
+
+document.getElementById("logout-button").addEventListener("click", async () => {
+  await signOut(auth);
+});
+
+document.getElementById("refresh-button").addEventListener("click", loadOrders);
+
+async function loadOrders() {
+  if (!currentUser || currentUser.uid !== ADMIN_UID) return;
+
+  ordersList.textContent = "جاري تحميل الطلبات...";
+
+  try {
+    const ordersQuery = query(
+      collection(db, "orders"),
+      orderBy("createdAt", "desc")
+    );
+
+    const snapshot = await getDocs(ordersQuery);
+
+    document.getElementById("orders-count").textContent = snapshot.size;
+
+    let total = 0;
+    let newCount = 0;
+
+    snapshot.forEach((orderDoc) => {
+      const order = orderDoc.data();
+      total += Number(order.total) || 0;
+
+      if (order.status === "جديد") newCount++;
+    });
+
+    document.getElementById("sales-total").textContent =
+      total.toFixed(2) + " د.ل";
+
+    document.getElementById("new-orders").textContent = newCount;
+
+    ordersList.replaceChildren();
+
+    if (snapshot.empty) {
+      ordersList.textContent = "لا توجد طلبات حتى الآن.";
+      return;
+    }
+
+    snapshot.forEach((orderDoc) => {
+      const order = orderDoc.data();
+      const customer = order.customer || {};
+
+      const card = document.createElement("div");
+      card.className = "order-card";
+
+      function addText(tag, text) {
+        const element = document.createElement(tag);
+        element.textContent = text;
+        card.appendChild(element);
+        return element;
+      }
+
+      addText("h3", "طلب رقم: " + (order.orderCode || orderDoc.id));
+      addText("p", "الزبون: " + (customer.name || "غير محدد"));
+      addText("p", "الهاتف: " + (customer.phone || "غير محدد"));
+      addText("p", "المدينة: " + (customer.city || "غير محددة"));
+      addText("p", "العنوان: " + (customer.address || "غير محدد"));
+
+      addText("h4", "المنتجات:");
+
+      if (Array.isArray(order.items)) {
+        order.items.forEach((item) => {
+          addText(
+            "p",
+            (item.name || "منتج") +
+            " × " + (Number(item.quantity) || 1) +
+            " — " + (Number(item.price) || 0) + " د.ل"
+          );
+        });
+      }
+
+      addText("p", "قيمة المنتجات: " + (Number(order.subtotal) || 0) + " د.ل");
+      addText("p", "التوصيل: " + (order.shipping ?? "غير محدد") + " د.ل");
+      addText("h4", "الإجمالي: " + (order.total ?? "غير محدد") + " د.ل");
+
+      const status = document.createElement("select");
+
+      ["جديد", "قيد التجهيز", "تم الشحن", "تم التسليم", "ملغي"]
+        .forEach((value) => {
+          const option = document.createElement("option");
+          option.value = value;
+          option.textContent = value;
+          status.appendChild(option);
+        });
+
+      status.value = [
+        "جديد", "قيد التجهيز", "تم الشحن", "تم التسليم", "ملغي"
+      ].includes(order.status) ? order.status : "جديد";
+
+      const updateButton = document.createElement("button");
+      updateButton.textContent = "حفظ حالة الطلب";
+
+      updateButton.addEventListener("click", async () => {
+        updateButton.disabled = true;
+
+        try {
+          await updateDoc(doc(db, "orders", orderDoc.id), {
+            status: status.value
+          });
+
+          alert("تم تحديث حالة الطلب");
+          await loadOrders();
+        } catch (error) {
+          alert("تعذر تحديث الطلب: " + error.message);
+          updateButton.disabled = false;
+        }
+      });
+
+      const deleteButton = document.createElement("button");
+      deleteButton.className = "delete";
+      deleteButton.textContent = "حذف الطلب";
+
+      deleteButton.addEventListener("click", async () => {
+        if (!confirm("هل أنت متأكد من حذف هذا الطلب؟")) return;
+
+        deleteButton.disabled = true;
+
+        try {
+          await deleteDoc(doc(db, "orders", orderDoc.id));
+          alert("تم حذف الطلب");
+          await loadOrders();
+        } catch (error) {
+          alert("تعذر حذف الطلب: " + error.message);
+          deleteButton.disabled = false;
+        }
+      });
+
+      card.appendChild(status);
+      card.appendChild(updateButton);
+      card.appendChild(deleteButton);
+
+      ordersList.appendChild(card);
+    });
+
+  } catch (error) {
+    console.error(error);
+    ordersList.textContent =
+      "تعذر تحميل الطلبات. تأكد من اتصال الإنترنت وقواعد Firestore.";
+  }
+}
+</script>
+
+</body>
+</html>
