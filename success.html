@@ -1,0 +1,96 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>تم استلام طلبك | لمسة</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f5f7f5;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+    }
+
+    .success-box {
+      background: white;
+      padding: 30px 20px;
+      border-radius: 15px;
+      text-align: center;
+      width: 85%;
+      max-width: 400px;
+      box-shadow: 0 4px 20px #00000012;
+    }
+
+    .check {
+      color: #16834a;
+      font-size: 55px;
+    }
+
+    h2 {
+      color: #16834a;
+    }
+
+    .order-code {
+      background: #eef7f0;
+      padding: 15px;
+      border-radius: 10px;
+      font-size: 22px;
+      font-weight: bold;
+      direction: ltr;
+    }
+
+    button {
+      background: #16834a;
+      color: white;
+      border: 0;
+      padding: 13px 25px;
+      border-radius: 8px;
+      font-size: 16px;
+      margin-top: 15px;
+    }
+
+    a {
+      display: block;
+      margin-top: 20px;
+      color: #16834a;
+      text-decoration: none;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="success-box">
+    <div class="check">✓</div>
+
+    <h2>تم استلام طلبك بنجاح!</h2>
+
+    <p>شكراً لطلبك من متجر لمسة.</p>
+    <p>رقم طلبك:</p>
+
+    <div class="order-code" id="order-code">---</div>
+
+    <button onclick="copyCode()">نسخ رقم الطلب</button>
+
+    <a href="index.html">العودة للمتجر</a>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get("code") || "غير متوفر";
+
+    document.getElementById("order-code").textContent = code;
+
+    function copyCode() {
+      navigator.clipboard.writeText(code)
+        .then(() => alert("تم نسخ رقم الطلب"))
+        .catch(() => alert("تعذر النسخ، يمكنك كتابة الرقم يدوياً"));
+    }
+  </script>
+</body>
+</html>

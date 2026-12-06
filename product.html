@@ -1,0 +1,331 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تخصيص المنتج | لمسة Lamsa</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<div id="page-loader">
+    <img src="images/logo.png" alt="Lamsa Store">
+    <p>جاري تجهيز متجركم...</p>
+    <div class="loader-spinner"></div>
+</div>
+
+<header>
+    <img src="images/logo.png" alt="لمسة ستور">
+    <h1>تخصيص المنتج</h1>
+    <p>اختار المواصفات المناسبة لطلبك</p>
+</header>
+
+<main class="details-container">
+
+    <img id="detail-image" src="" alt="صورة المنتج">
+
+    <h2 id="detail-name">تحميل المنتج...</h2>
+
+    <div id="foam-options" class="hidden">
+        <label>اختر مقاس الفوم:</label>
+
+        <button type="button"
+            onclick="chooseSize('30×40 سم',75,this)">
+            30×40 سم — 75 د.ل
+        </button>
+
+        <button type="button"
+            onclick="chooseSize('20×30 سم',55,this)">
+            20×30 سم — 55 د.ل
+        </button>
+    </div>
+
+    <div id="frame-options" class="hidden">
+        <label>اختر مقاس البرواز:</label>
+
+        <button type="button"
+            onclick="chooseSize('20×25 سم',85,this)">
+            20×25 سم — 85 د.ل
+        </button>
+
+        <button type="button"
+            onclick="chooseSize('40×30 سم',125,this)">
+            40×30 سم — 125 د.ل
+        </button>
+
+        <label for="detail-color">اختر لون البرواز:</label>
+
+        <select id="detail-color">
+            <option value="أبيض">أبيض</option>
+            <option value="أسود">أسود</option>
+        </select>
+    </div>
+
+    <h3 id="detail-price"></h3>
+
+    <label for="detail-note">ملاحظات إضافية:</label>
+
+    <textarea id="detail-note"
+        placeholder="اكتب ملاحظاتك هنا..."></textarea>
+
+    <button type="button" onclick="addCustomizedProduct()">
+        إضافة للسلة
+    </button>
+
+    <a href="index.html" class="back-products">
+        العودة للمتجر
+    </a>
+
+</main>
+
+<script src="script.js"></script>
+
+<script>
+
+// ==================================
+// إعدادات الخصم
+// ==================================
+
+const PRODUCT_DISCOUNT =
+    typeof DISCOUNT_PERCENT !== "undefined"
+        ? Number(DISCOUNT_PERCENT)
+        : 0;
+
+// ==================================
+// التحقق من العرض
+// ==================================
+
+function isLamsaOfferActive() {
+
+    // إذا لم يوجد مؤقت للعرض، نعتمد على نسبة الخصم
+    const endTime = Number(
+        localStorage.getItem("lamsaOfferEnd")
+    );
+
+    if (!endTime) {
+        return PRODUCT_DISCOUNT > 0;
+    }
+
+    return endTime > Date.now() &&
+           PRODUCT_DISCOUNT > 0;
+}
+
+// ==================================
+// حساب السعر بعد الخصم
+// ==================================
+
+function getFinalPrice(price) {
+
+    if (!isLamsaOfferActive()) {
+        return Number(price);
+    }
+
+    return Number(
+        (
+            Number(price) *
+            (1 - PRODUCT_DISCOUNT / 100)
+        ).toFixed(2)
+    );
+}
+
+// ==================================
+// تحميل بيانات المنتج
+// ==================================
+
+const params = new URLSearchParams(
+    window.location.search
+);
+
+const productId = Number(params.get("id"));
+
+const selectedProduct = products.find(
+    item => Number(item.id) === productId
+);
+
+let selectedSize = "";
+let selectedPrice = 0;
+
+// ==================================
+// تحديث السعر
+// ==================================
+
+function updateDetailPrice() {
+
+    const priceElement =
+        document.getElementById("detail-price");
+
+    if (!selectedPrice) return;
+
+    if (isLamsaOfferActive()) {
+
+        const newPrice = getFinalPrice(selectedPrice);
+
+        priceElement.innerHTML = `
+            <div class="offer-prices">
+
+                <span class="old-price">
+                    ${selectedPrice} د.ل
+                </span>
+
+                <span class="new-price">
+                    ${newPrice} د.ل
+                </span>
+
+                <span class="discount">
+                    خصم ${PRODUCT_DISCOUNT}%
+                </span>
+
+            </div>
+        `;
+
+    } else {
+
+        priceElement.innerHTML = `
+            <span class="new-price">
+                ${selectedPrice} د.ل
+            </span>
+        `;
+    }
+}
+
+// ==================================
+// عرض بيانات المنتج
+// ==================================
+
+if (!selectedProduct) {
+
+    document.getElementById("detail-name").textContent =
+        "المنتج غير موجود";
+
+} else {
+
+    document.getElementById("detail-image").src =
+        selectedProduct.image;
+
+    document.getElementById("detail-name").textContent =
+        selectedProduct.name;
+
+    if (selectedProduct.type === "foam") {
+
+        document.getElementById("foam-options")
+            .classList.remove("hidden");
+
+        selectedSize = "30×40 سم";
+        selectedPrice = 75;
+
+        document.querySelector(
+            "#foam-options button"
+        ).classList.add("active");
+
+    } else {
+
+        document.getElementById("frame-options")
+            .classList.remove("hidden");
+
+        selectedSize = "20×25 سم";
+        selectedPrice = 85;
+
+        document.querySelector(
+            "#frame-options button"
+        ).classList.add("active");
+    }
+
+    updateDetailPrice();
+}
+
+// ==================================
+// اختيار المقاس
+// ==================================
+
+function chooseSize(size, price, button) {
+
+    selectedSize = size;
+    selectedPrice = Number(price);
+
+    updateDetailPrice();
+
+    const parent = button.parentElement;
+
+    parent.querySelectorAll("button").forEach(btn => {
+        btn.classList.remove("active");
+    });
+
+    button.classList.add("active");
+}
+
+// ==================================
+// تحديث السعر عند انتهاء العرض
+// ==================================
+
+setInterval(updateDetailPrice, 1000);
+
+// ==================================
+// إضافة المنتج للسلة
+// ==================================
+
+function addCustomizedProduct() {
+
+    if (!selectedProduct) {
+        alert("المنتج غير موجود");
+        return;
+    }
+
+    if (!selectedSize || !selectedPrice) {
+        alert("يرجى اختيار المقاس");
+        return;
+    }
+
+    const offerActive = isLamsaOfferActive();
+
+    const finalPrice = getFinalPrice(selectedPrice);
+
+    const cart = JSON.parse(
+        localStorage.getItem("lamsaCart")
+    ) || [];
+
+    cart.push({
+
+        ...selectedProduct,
+
+        price: finalPrice,
+
+        basePrice: selectedPrice,
+
+        originalPrice: selectedPrice,
+
+        discountPercent: offerActive
+            ? PRODUCT_DISCOUNT
+            : 0,
+
+        discount: offerActive
+            ? PRODUCT_DISCOUNT
+            : 0,
+
+        size: selectedSize,
+
+        color: selectedProduct.type === "frame"
+            ? document.getElementById("detail-color").value
+            : "",
+
+        note: document.getElementById("detail-note")
+            .value.trim(),
+
+        quantity: 1
+    });
+
+    localStorage.setItem(
+        "lamsaCart",
+        JSON.stringify(cart)
+    );
+
+    alert("تمت إضافة المنتج للسلة");
+
+    window.location.href = "cart.html";
+}
+
+</script>
+
+</body>
+</html>
